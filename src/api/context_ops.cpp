@@ -53,11 +53,20 @@ bool required_tuning_nonzero(const aoahid_device_options& options) noexcept {
            options.maximum_report_bytes != 0U;
 }
 
+bool linux_hid_policy_all_zero(const aoahid_linux_hid_policy& p) noexcept {
+    return p.descriptor_bytes == 0U && p.fields_per_report == 0U && p.global_stack_depth == 0U &&
+           p.usages == 0U && p.report_data_bits == 0U && p.report_size_bits == 0U;
+}
+
+bool linux_hid_policy_all_nonzero(const aoahid_linux_hid_policy& p) noexcept {
+    return p.descriptor_bytes != 0U && p.fields_per_report != 0U && p.global_stack_depth != 0U &&
+           p.usages != 0U && p.report_data_bits != 0U && p.report_size_bits != 0U;
+}
+
 bool required_product_policies_nonzero(const aoahid_device_options& options) noexcept {
-    return options.aoa_descriptor_wire_policy_bytes != 0U &&
-           options.linux_hid.descriptor_bytes != 0U && options.linux_hid.fields_per_report != 0U &&
-           options.linux_hid.global_stack_depth != 0U && options.linux_hid.usages != 0U &&
-           options.linux_hid.report_data_bits != 0U && options.linux_hid.report_size_bits != 0U &&
+    const bool linux_hid_valid = linux_hid_policy_all_zero(options.linux_hid) ||
+                                 linux_hid_policy_all_nonzero(options.linux_hid);
+    return options.aoa_descriptor_wire_policy_bytes != 0U && linux_hid_valid &&
            options.target_ep0_data_policy_bytes != 0U &&
            options.host_control_buffer_policy_bytes != 0U;
 }
@@ -490,6 +499,9 @@ aoahid_result check_descriptor_fits_device(const aoahid_device* device,
         std::uint64_t needed;
     };
     const aoahid_linux_hid_policy& linux_hid = device->linux_hid;
+    if (linux_hid_policy_all_zero(linux_hid)) {
+        return AOAHID_OK;
+    }
     const std::array<Limit, 6> limits{{
         {"spec.descriptor.linux_policy", "The descriptor exceeds linux_hid.descriptor_bytes.",
          linux_hid.descriptor_bytes, descriptor_bytes},

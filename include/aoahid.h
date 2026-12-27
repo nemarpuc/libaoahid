@@ -425,11 +425,11 @@ typedef struct aoahid_mouse_options {
 } aoahid_mouse_options;
 
 /* One-bit controls on any HUT page: Consumer, System Control, Camera Control, Telephony, ...
- * allowed_usages, usage_semantics, expected_linux_event_types and expected_linux_codes are
- * parallel arrays of allowed_usage_count entries, all required. The expected Linux strings (such
- * as "EV_KEY" and "KEY_PLAYPAUSE") are kept with the Spec as a record; the library does not read
- * them. On the Camera Control page (0x90) only Auto-focus (0x20) and Shutter (0x21) exist, each
- * as AOAHID_USAGE_ONE_SHOT. */
+ * allowed_usages and usage_semantics are required parallel arrays of allowed_usage_count entries.
+ * expected_linux_event_types and expected_linux_codes are optional parallel arrays: either leave
+ * both NULL or provide both with non-empty strings (such as "EV_KEY" and "KEY_PLAYPAUSE"), which
+ * are kept with the Spec as a record and not read by the library. On the Camera Control page
+ * (0x90) only Auto-focus (0x20) and Shutter (0x21) exist, each as AOAHID_USAGE_ONE_SHOT. */
 typedef struct aoahid_toggle_options {
     uint32_t struct_size;
     uint32_t reserved;
@@ -449,8 +449,8 @@ typedef struct aoahid_toggle_options {
 
 /* One axis. usage_page and usage must be the ones of role (docs/PROFILES.md); neutral_value is the
  * value sent at rest and on close, and may be any value in the range, zero included. The two
- * expected strings (such as "ABS_X" and "AXIS_X") are required and kept with the Spec as a record;
- * the library does not read them. */
+ * expected strings (such as "ABS_X" and "AXIS_X") are optional: leave either or both NULL to omit,
+ * or provide non-empty strings kept with the Spec as a record (the library does not read them). */
 typedef struct aoahid_gamepad_axis_option {
     aoahid_axis_role role;
     uint16_t usage_page;

@@ -241,12 +241,13 @@ takes its timeout as an argument (see "Timeouts" below).
 at most 65535 and no larger than both the EP0 and host-buffer policies, or open
 fails with `AOAHID_ERR_OVERFLOW`. The library never enlarges a policy.
 
-**Target HID parser limits**, all required and nonzero, in
-`linux_hid` (`aoahid_linux_hid_policy`): `descriptor_bytes`,
-`fields_per_report`, `global_stack_depth`, `report_size_bits`, `usages` and
-`report_data_bits`. Every Spec records its own requirements
-for these while it is built; `aoahid_node_open` compares them with the Device's
-policies and returns `AOAHID_ERR_OVERFLOW` before request 54 if one is
+**Target HID parser limits**, optional in `linux_hid`
+(`aoahid_linux_hid_policy`): `descriptor_bytes`, `fields_per_report`,
+`global_stack_depth`, `report_size_bits`, `usages` and `report_data_bits`.
+Either leave all six zero to disable Linux parser cap enforcement, or set all
+six nonzero (setting only some of them fails with `AOAHID_ERR_UNSET_FIELD`).
+When nonzero, every Spec records its own requirements while it is built and
+`aoahid_node_open` returns `AOAHID_ERR_OVERFLOW` before request 54 if one is
 exceeded. Pick values for the kernel you target; [LIMITS.md](LIMITS.md) lists
 the values in one Linux revision.
 
