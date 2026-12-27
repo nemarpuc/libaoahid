@@ -641,7 +641,7 @@ extern "C" {
     /// Gives up a reference to a Spec.
     pub fn aoahid_spec_release(spec: *mut aoahid_spec);
     /// The report descriptor of a Spec.
-    pub fn aoahid_spec_descriptor(spec: *const aoahid_spec, bytes: *const *const u8, length: *mut usize) -> aoahid_result;
+    pub fn aoahid_spec_descriptor(spec: *const aoahid_spec, bytes: *mut *const u8, length: *mut usize) -> aoahid_result;
     /// What a Spec sends.
     pub fn aoahid_spec_manifest(spec: *const aoahid_spec, manifest: *mut aoahid_capability_manifest) -> aoahid_result;
     /// Opens a Node of spec at placement.

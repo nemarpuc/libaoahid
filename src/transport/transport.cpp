@@ -17,6 +17,7 @@
 #include <cstring>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <new>
 #include <utility>
 #include <vector>
@@ -127,8 +128,8 @@ struct Device::Impl {
     std::vector<std::unique_ptr<Reservation>> reservations;
     std::size_t reserved_capacity_total{};
     std::size_t unfilled_reserved_total{};
-    mutable std::atomic_flag state_lock = ATOMIC_FLAG_INIT;
-    std::atomic_flag* active_state_lock{};
+    mutable std::mutex state_mutex;
+    std::mutex* active_state_lock{};
     std::size_t outstanding{};
     std::size_t callbacks_active{};
     ErrorInfo latched{};
@@ -141,17 +142,16 @@ struct Device::Impl {
       public:
         explicit StateGuard(const Impl& owner) noexcept : lock_(owner.active_state_lock) {
             // Caller-poll is a caller-serialized synchronization domain and
-            // takes no device-state lock. Internal-thread mode pays this lock
+            // takes no device-state lock. Internal-thread mode takes state_mutex
             // only around the pool, inflight accounting, and error latch.
             if (lock_ != nullptr) {
-                while (lock_->test_and_set(std::memory_order_acquire)) {
-                }
+                lock_->lock();
             }
         }
 
         ~StateGuard() noexcept {
             if (lock_ != nullptr) {
-                lock_->clear(std::memory_order_release);
+                lock_->unlock();
             }
         }
 
@@ -159,7 +159,7 @@ struct Device::Impl {
         StateGuard& operator=(const StateGuard&) = delete;
 
       private:
-        std::atomic_flag* lock_{};
+        std::mutex* lock_{};
     };
 
     void release_reservation_locked(Slot* slot) noexcept {
@@ -293,6 +293,7 @@ struct Device::Impl {
 
         Notice notice{};
         bool notify = false;
+        bool do_submit = false;
         aoahid_result result = AOAHID_OK;
         {
             const StateGuard guard(*this);
@@ -321,9 +322,17 @@ struct Device::Impl {
                 libusb_fill_control_transfer(slot->transfer, handle, slot->buffer.data(),
                                              transfer_callback, slot, send_timeout_ms);
                 slot->state = SlotState::submitted;
-                const int submit_status = libusb_submit_transfer(slot->transfer);
-                if (submit_status != LIBUSB_SUCCESS) {
-                    result = map_libusb_error(submit_status, false);
+                do_submit = true;
+            }
+        }
+        // Submit outside StateGuard so kernel ioctl and any synchronous callback never contend
+        // with or deadlock on the device state lock.
+        if (do_submit) {
+            const int submit_status = libusb_submit_transfer(slot->transfer);
+            if (submit_status != LIBUSB_SUCCESS) {
+                result = map_libusb_error(submit_status, false);
+                const StateGuard guard(*this);
+                if (slot->state == SlotState::submitted) {
                     notice = finish_locked(slot, result, submit_status);
                     notify = true;
                 }
@@ -411,7 +420,7 @@ aoahid_result Device::open(Runtime* runtime, const Candidate& candidate, const D
     impl->handle = handle;
     impl->config = config;
     impl->active_state_lock =
-        config.event_mode == AOAHID_EVENT_INTERNAL_THREAD ? &impl->state_lock : nullptr;
+        config.event_mode == AOAHID_EVENT_INTERNAL_THREAD ? &impl->state_mutex : nullptr;
     impl->claimed = claimed;
     impl->claimed_interface = claimed_interface;
     // Establish ownership before any throwing STL operation. If a resize,

@@ -132,7 +132,6 @@ pointer_spec_type!(
     sys::aoahid_spec_create_raw
 );
 
-#[derive(Clone, Copy)]
 pub struct NodeRef(NonNull<sys::aoahid_node>);
 
 impl NodeRef {
@@ -142,22 +141,21 @@ impl NodeRef {
         NonNull::new(node).map(Self)
     }
 
-    pub fn as_ptr(self) -> *mut sys::aoahid_node {
+    pub fn as_ptr(&self) -> *mut sys::aoahid_node {
         self.0.as_ptr()
     }
 
-    pub fn submit(self, send_timeout_ms: u32) -> Result<(), Error> {
+    pub fn submit(&self, send_timeout_ms: u32) -> Result<(), Error> {
         result(unsafe { sys::aoahid_node_submit(self.as_ptr(), send_timeout_ms) })
     }
 
-    pub fn submit_blocking(self, timeout_ms: u32) -> Result<(), Error> {
+    pub fn submit_blocking(&self, timeout_ms: u32) -> Result<(), Error> {
         result(unsafe { sys::aoahid_node_submit_blocking(self.as_ptr(), timeout_ms) })
     }
 }
 
 macro_rules! node_type {
     ($name:ident) => {
-        #[derive(Clone, Copy)]
         pub struct $name(NodeRef);
 
         impl $name {
@@ -167,20 +165,20 @@ macro_rules! node_type {
                 unsafe { NodeRef::from_raw(node) }.map(Self)
             }
 
-            pub fn as_ptr(self) -> *mut sys::aoahid_node {
+            pub fn as_ptr(&self) -> *mut sys::aoahid_node {
                 self.0.as_ptr()
             }
 
-            pub fn submit(self, send_timeout_ms: u32) -> Result<(), Error> {
+            pub fn submit(&self, send_timeout_ms: u32) -> Result<(), Error> {
                 self.0.submit(send_timeout_ms)
             }
 
-            pub fn submit_blocking(self, timeout_ms: u32) -> Result<(), Error> {
+            pub fn submit_blocking(&self, timeout_ms: u32) -> Result<(), Error> {
                 self.0.submit_blocking(timeout_ms)
             }
 
             /// Sets the battery level; the Spec must have a battery report.
-            pub fn battery(self, strength: i32) -> Result<(), Error> {
+            pub fn battery(&self, strength: i32) -> Result<(), Error> {
                 result(unsafe { sys::aoahid_battery_update(self.as_ptr(), strength) })
             }
         }
@@ -198,19 +196,19 @@ node_type!(DigitizerNodeRef);
 node_type!(RawNodeRef);
 
 impl KeyboardNodeRef {
-    pub fn key(self, usage: u16, down: bool) -> Result<(), Error> {
+    pub fn key(&self, usage: u16, down: bool) -> Result<(), Error> {
         result(unsafe { sys::aoahid_keyboard_key(self.as_ptr(), usage, u32::from(down)) })
     }
 }
 
 impl MouseNodeRef {
-    pub fn move_by(self, dx: i32, dy: i32) -> Result<(), Error> {
+    pub fn move_by(&self, dx: i32, dy: i32) -> Result<(), Error> {
         result(unsafe { sys::aoahid_mouse_move(self.as_ptr(), dx, dy) })
     }
-    pub fn scroll(self, wheel: i32, pan: i32) -> Result<(), Error> {
+    pub fn scroll(&self, wheel: i32, pan: i32) -> Result<(), Error> {
         result(unsafe { sys::aoahid_mouse_scroll(self.as_ptr(), wheel, pan) })
     }
-    pub fn button(self, button: u32, down: bool) -> Result<(), Error> {
+    pub fn button(&self, button: u32, down: bool) -> Result<(), Error> {
         result(unsafe { sys::aoahid_mouse_button(self.as_ptr(), button, u32::from(down)) })
     }
 }
@@ -219,19 +217,19 @@ impl MouseNodeRef {
 /// Camera keys, Telephony keys, or a caller-chosen HUT page. Which page a
 /// bound node speaks is decided entirely by the Spec it was opened with.
 impl ToggleNodeRef {
-    pub fn set(self, usage: u16, down: bool) -> Result<(), Error> {
+    pub fn set(&self, usage: u16, down: bool) -> Result<(), Error> {
         result(unsafe { sys::aoahid_toggle_usage(self.as_ptr(), usage, u32::from(down)) })
     }
 }
 
 impl GamepadNodeRef {
-    pub fn button(self, button: u32, down: bool) -> Result<(), Error> {
+    pub fn button(&self, button: u32, down: bool) -> Result<(), Error> {
         result(unsafe { sys::aoahid_gamepad_button(self.as_ptr(), button, u32::from(down)) })
     }
-    pub fn axis(self, axis_index: usize, value: i32) -> Result<(), Error> {
+    pub fn axis(&self, axis_index: usize, value: i32) -> Result<(), Error> {
         result(unsafe { sys::aoahid_gamepad_axis(self.as_ptr(), axis_index, value) })
     }
-    pub fn dpad(self, up: bool, down: bool, right: bool, left: bool) -> Result<(), Error> {
+    pub fn dpad(&self, up: bool, down: bool, right: bool, left: bool) -> Result<(), Error> {
         result(unsafe {
             sys::aoahid_gamepad_dpad(
                 self.as_ptr(),
@@ -247,7 +245,7 @@ impl GamepadNodeRef {
 /// Always fixed-slot Multi-Touch.
 impl TouchscreenNodeRef {
     pub fn contact(
-        self,
+        &self,
         contact_id: u32,
         down: bool,
         x: i32,
@@ -270,7 +268,7 @@ impl TouchscreenNodeRef {
 /// Always fixed-slot Multi-Touch under the Touch Pad Application Collection.
 impl TouchpadNodeRef {
     pub fn contact(
-        self,
+        &self,
         contact_id: u32,
         down: bool,
         x: i32,
@@ -289,13 +287,13 @@ impl TouchpadNodeRef {
         })
     }
 
-    pub fn button(self, button: u32, down: bool) -> Result<(), Error> {
+    pub fn button(&self, button: u32, down: bool) -> Result<(), Error> {
         result(unsafe { sys::aoahid_touchpad_button(self.as_ptr(), button, u32::from(down)) })
     }
 }
 
 impl PenNodeRef {
-    pub fn update(self, sample: &sys::aoahid_pen_sample) -> Result<(), Error> {
+    pub fn update(&self, sample: &sys::aoahid_pen_sample) -> Result<(), Error> {
         result(unsafe { sys::aoahid_pen_update(self.as_ptr(), sample) })
     }
 }
@@ -303,13 +301,13 @@ impl PenNodeRef {
 /// Same stylus report shape as `PenNodeRef`, under the Digitizer Application
 /// Collection.
 impl DigitizerNodeRef {
-    pub fn update(self, sample: &sys::aoahid_digitizer_sample) -> Result<(), Error> {
+    pub fn update(&self, sample: &sys::aoahid_digitizer_sample) -> Result<(), Error> {
         result(unsafe { sys::aoahid_digitizer_update(self.as_ptr(), sample) })
     }
 }
 
 impl RawNodeRef {
-    pub fn report(self, bytes: &[u8], send_timeout_ms: u32) -> Result<(), Error> {
+    pub fn report(&self, bytes: &[u8], send_timeout_ms: u32) -> Result<(), Error> {
         result(unsafe {
             sys::aoahid_raw_submit(self.as_ptr(), bytes.as_ptr(), bytes.len(), send_timeout_ms)
         })
@@ -356,6 +354,10 @@ impl Context {
     }
 
     pub fn create(options: &sys::aoahid_context_options) -> Result<Self, Error> {
+        // Safe Rust cannot validate raw C function/user pointers; require them to be unset here.
+        if options.log_sink.is_some() || !options.log_user.is_null() {
+            return Err(Error(sys::AOAHID_ERR_PARAM));
+        }
         let expected = (sys::AOAHID_VERSION_MAJOR << 24)
             | (sys::AOAHID_VERSION_MINOR << 16)
             | sys::AOAHID_VERSION_PATCH;
