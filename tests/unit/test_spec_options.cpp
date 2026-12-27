@@ -78,10 +78,18 @@ void test_mouse_options() {
         {
             {[](O* o) { o->reserved = 1U; }, AOAHID_ERR_PARAM, "mouse_options"},
             {[](O* o) { o->report_id.enabled = 2U; }, AOAHID_ERR_PARAM, "mouse_options"},
-            {[](O* o) { o->report_id = {1U, 0U, {}}; }, AOAHID_ERR_PARAM, "mouse_options"},
-            {[](O* o) { o->report_id = {0U, 3U, {}}; }, AOAHID_ERR_PARAM, "mouse_options"},
-            {[](O* o) { o->report_id = {1U, 3U, {1U, 0U, 0U}}; }, AOAHID_ERR_PARAM,
-             "mouse_options"},
+            {[](O* o) {
+                 o->report_id = {1U, 0U, {}};
+             },
+             AOAHID_ERR_PARAM, "mouse_options"},
+            {[](O* o) {
+                 o->report_id = {0U, 3U, {}};
+             },
+             AOAHID_ERR_PARAM, "mouse_options"},
+            {[](O* o) {
+                 o->report_id = {1U, 3U, {1U, 0U, 0U}};
+             },
+             AOAHID_ERR_PARAM, "mouse_options"},
             {[](O* o) { o->x.bit_width = 0U; }, AOAHID_ERR_PARAM, "mouse_options"},
             {[](O* o) { o->x.bit_width = 33U; }, AOAHID_ERR_PARAM, "mouse_options"},
             {[](O* o) { o->x = aoahid_integer_field_make(0, 127, 8U); }, AOAHID_ERR_PARAM,
@@ -212,7 +220,10 @@ void test_keyboard_options() {
         base, aoahid_spec_create_keyboard,
         {
             {[](O* o) { o->reserved = 1U; }, AOAHID_ERR_PARAM, "keyboard.reserved"},
-            {[](O* o) { o->report_id = {1U, 0U, {}}; }, AOAHID_ERR_PARAM, "keyboard.reserved"},
+            {[](O* o) {
+                 o->report_id = {1U, 0U, {}};
+             },
+             AOAHID_ERR_PARAM, "keyboard.reserved"},
             {[](O* o) { o->usage_minimum = 0x03U; }, AOAHID_ERR_PARAM, "keyboard.usage_range"},
             {[](O* o) { o->usage_maximum = 0x03U; }, AOAHID_ERR_PARAM, "keyboard.usage_range"},
             {[](O* o) { o->usage_maximum = 0xE0U; }, AOAHID_ERR_PARAM, "keyboard.usage_range"},
@@ -258,7 +269,10 @@ void test_toggle_options() {
         {
             {[](O* o) { o->reserved = 1U; }, AOAHID_ERR_PARAM, "toggle.reserved"},
             {[](O* o) { o->reserved16 = 1U; }, AOAHID_ERR_PARAM, "toggle.reserved"},
-            {[](O* o) { o->report_id = {1U, 0U, {}}; }, AOAHID_ERR_PARAM, "toggle.reserved"},
+            {[](O* o) {
+                 o->report_id = {1U, 0U, {}};
+             },
+             AOAHID_ERR_PARAM, "toggle.reserved"},
             {[](O* o) { o->application_page = 0U; }, AOAHID_ERR_UNSET_FIELD, "toggle.application"},
             {[](O* o) { o->application_usage = 0U; }, AOAHID_ERR_UNSET_FIELD, "toggle.application"},
             {[](O* o) { o->field_page = 0U; }, AOAHID_ERR_UNSET_FIELD, "toggle.application"},
@@ -481,7 +495,10 @@ void test_touch_options() {
         base, aoahid_spec_create_touchscreen,
         {
             {[](O* o) { o->reserved = 1U; }, AOAHID_ERR_PARAM, "touchscreen_options"},
-            {[](O* o) { o->report_id = {1U, 0U, {}}; }, AOAHID_ERR_PARAM, nullptr},
+            {[](O* o) {
+                 o->report_id = {1U, 0U, {}};
+             },
+             AOAHID_ERR_PARAM, nullptr},
             {[](O* o) { o->x = aoahid_integer_field_make(1, 100, 8U); }, AOAHID_ERR_PARAM, nullptr},
             {[](O* o) { o->y = aoahid_integer_field_make(-100, -1, 8U); }, AOAHID_ERR_PARAM,
              nullptr},
@@ -685,7 +702,10 @@ void test_stylus_options() {
         base, aoahid_spec_create_pen,
         {
             {[](O* o) { o->reserved = 1U; }, AOAHID_ERR_PARAM, "pen_options"},
-            {[](O* o) { o->report_id = {1U, 0U, {}}; }, AOAHID_ERR_PARAM, nullptr},
+            {[](O* o) {
+                 o->report_id = {1U, 0U, {}};
+             },
+             AOAHID_ERR_PARAM, nullptr},
             {[](O* o) { o->x = aoahid_integer_field_make(1, 100, 8U); }, AOAHID_ERR_PARAM, nullptr},
             {[](O* o) { o->y = aoahid_integer_field_make(-100, -1, 8U); }, AOAHID_ERR_PARAM,
              nullptr},
