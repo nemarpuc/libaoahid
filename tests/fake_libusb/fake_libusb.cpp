@@ -648,6 +648,10 @@ int libusb_cancel_transfer(libusb_transfer* transfer) {
     if (transfer == nullptr) {
         return LIBUSB_ERROR_INVALID_PARAM;
     }
+    // Real libusb 1.0.30 dereferences transfer->dev_handle (TRANSFER_CTX) in cancel_transfer.
+    if (transfer->dev_handle == nullptr) {
+        std::abort();
+    }
     const BackendLock guard;
     if (transfer->fake_submitted == 0 || transfer->fake_cancel_requested != 0) {
         return LIBUSB_ERROR_NOT_FOUND;

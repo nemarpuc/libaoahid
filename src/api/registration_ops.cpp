@@ -129,8 +129,8 @@ aoahid_result apply_registration(aoahid_device* device, Registration* registrati
         }
     }
 
-    // 2. Drain: the Nodes the phone has get their neutral report within one shared deadline.
-    // The HID device they were reporting to is about to go.
+    // 2. Drain: wait for any in-flight report to finish before neutralizing, then send each
+    // member's neutral report within one shared deadline.
     if (registration->applied_hid_id != 0U) {
         const auto deadline =
             std::chrono::steady_clock::now() + std::chrono::milliseconds(timeouts.drain_timeout_ms);
@@ -138,9 +138,29 @@ aoahid_result apply_registration(aoahid_device* device, Registration* registrati
             if (member->hid_id == 0U) {
                 continue;
             }
+            if (member->transfer_inflight) {
+                const std::uint32_t left = remaining_milliseconds(deadline);
+                if (left == 0U) {
+                    set_error(AOAHID_ERR_TIMEOUT, "device.commit",
+                              "The drain deadline elapsed before an in-flight report completed.",
+                              0, 0, member->node_id);
+                    return AOAHID_ERR_TIMEOUT;
+                }
+                const aoahid_result settled = poll_until_idle(member, left, false);
+                if (settled != AOAHID_OK) {
+                    return settled;
+                }
+            }
             make_neutral(member);
-            const aoahid_result drained = poll_until_idle(
-                member, std::max<std::uint32_t>(remaining_milliseconds(deadline), 1U), true);
+            const std::uint32_t left = remaining_milliseconds(deadline);
+            if (left == 0U && (member->dirty || member->transfer_inflight)) {
+                set_error(AOAHID_ERR_TIMEOUT, "device.commit",
+                          "The drain deadline elapsed before the neutral report could be sent.",
+                          0, 0, member->node_id);
+                return AOAHID_ERR_TIMEOUT;
+            }
+            const aoahid_result drained = poll_until_idle(member, std::max<std::uint32_t>(left, 1U),
+                                                          true);
             if (drained != AOAHID_OK) {
                 return drained;
             }
