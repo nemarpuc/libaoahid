@@ -5,6 +5,15 @@ All notable changes to libaoahid are recorded here. This project follows
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-27
+
+**Not hardware-verified.** The changes were tested against the fake libusb backend and unit tests only, with no Android device. The ABI and the wire protocol are those of 0.2.5.
+
+### Changed
+
+- `aoahid_device_options.target.linux_hid` may now be left all-zero to skip Linux HID parser limits when targeting non-Linux hosts or testing parser boundaries. Setting any field still enables the Linux HID policy and requires the other fields to be non-zero.
+- `aoahid_gamepad_axis_option.expected_linux_code`, `aoahid_gamepad_axis_option.expected_android_axis`, `aoahid_toggle_options.expected_linux_event_types`, and `aoahid_toggle_options.expected_linux_codes` may now be left `NULL` when target event labels are not needed.
+
 ## [0.2.5] - 2026-11-27
 
 **Not hardware-verified.** The fixes were tested against the fake libusb backend only, with no phone. The ABI and the
