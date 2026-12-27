@@ -142,8 +142,8 @@ aoahid_result apply_registration(aoahid_device* device, Registration* registrati
                 const std::uint32_t left = remaining_milliseconds(deadline);
                 if (left == 0U) {
                     set_error(AOAHID_ERR_TIMEOUT, "device.commit",
-                              "The drain deadline elapsed before an in-flight report completed.",
-                              0, 0, member->node_id);
+                              "The drain deadline elapsed before an in-flight report completed.", 0,
+                              0, member->node_id);
                     return AOAHID_ERR_TIMEOUT;
                 }
                 const aoahid_result settled = poll_until_idle(member, left, false);
@@ -155,12 +155,12 @@ aoahid_result apply_registration(aoahid_device* device, Registration* registrati
             const std::uint32_t left = remaining_milliseconds(deadline);
             if (left == 0U && (member->dirty || member->transfer_inflight)) {
                 set_error(AOAHID_ERR_TIMEOUT, "device.commit",
-                          "The drain deadline elapsed before the neutral report could be sent.",
-                          0, 0, member->node_id);
+                          "The drain deadline elapsed before the neutral report could be sent.", 0,
+                          0, member->node_id);
                 return AOAHID_ERR_TIMEOUT;
             }
-            const aoahid_result drained = poll_until_idle(member, std::max<std::uint32_t>(left, 1U),
-                                                          true);
+            const aoahid_result drained =
+                poll_until_idle(member, std::max<std::uint32_t>(left, 1U), true);
             if (drained != AOAHID_OK) {
                 return drained;
             }
