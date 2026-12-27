@@ -58,10 +58,13 @@ aoahid_result create_usage_control_spec(const aoahid_toggle_options* options,
                   "Every allow-listed Usage needs an explicit HUT semantic.");
         return AOAHID_ERR_UNSET_FIELD;
     }
-    if (options->expected_linux_event_types == nullptr ||
-        options->expected_linux_codes == nullptr) {
+    const bool has_linux_events =
+        options->expected_linux_event_types != nullptr || options->expected_linux_codes != nullptr;
+    if (has_linux_events && (options->expected_linux_event_types == nullptr ||
+                             options->expected_linux_codes == nullptr)) {
         set_error(AOAHID_ERR_UNSET_FIELD, "toggle.expected_linux_events",
-                  "Every allow-listed Usage needs explicit target-event evidence.");
+                  "Provide both expected_linux_event_types and expected_linux_codes, or leave "
+                  "both null.");
         return AOAHID_ERR_UNSET_FIELD;
     }
     if (options->allowed_usage_count > std::numeric_limits<std::uint16_t>::max()) {
@@ -70,14 +73,17 @@ aoahid_result create_usage_control_spec(const aoahid_toggle_options* options,
         return AOAHID_ERR_OVERFLOW;
     }
     for (std::size_t index = 0; index < options->allowed_usage_count; ++index) {
-        if (options->allowed_usages[index] == 0U ||
-            options->expected_linux_event_types[index] == nullptr ||
-            options->expected_linux_codes[index] == nullptr ||
-            options->expected_linux_event_types[index][0] == '\0' ||
-            options->expected_linux_codes[index][0] == '\0') {
+        if (options->allowed_usages[index] == 0U) {
             set_error(AOAHID_ERR_PARAM, "toggle.allowed_usages",
-                      "Every nonzero Usage requires explicit expected Linux event type and code "
-                      "evidence.");
+                      "Every allow-listed Usage must be nonzero.");
+            return AOAHID_ERR_PARAM;
+        }
+        if (has_linux_events && (options->expected_linux_event_types[index] == nullptr ||
+                                 options->expected_linux_codes[index] == nullptr ||
+                                 options->expected_linux_event_types[index][0] == '\0' ||
+                                 options->expected_linux_codes[index][0] == '\0')) {
+            set_error(AOAHID_ERR_PARAM, "toggle.allowed_usages",
+                      "When expected Linux events are supplied, every entry must be nonempty.");
             return AOAHID_ERR_PARAM;
         }
         if (std::find(options->allowed_usages, options->allowed_usages + index,
@@ -124,9 +130,12 @@ aoahid_result create_usage_control_spec(const aoahid_toggle_options* options,
                                  options->allowed_usages + options->allowed_usage_count);
     config.usage_semantics.assign(options->usage_semantics,
                                   options->usage_semantics + options->allowed_usage_count);
-    for (std::size_t index = 0U; index < options->allowed_usage_count; ++index) {
-        config.expected_linux_event_types.emplace_back(options->expected_linux_event_types[index]);
-        config.expected_linux_codes.emplace_back(options->expected_linux_codes[index]);
+    if (has_linux_events) {
+        for (std::size_t index = 0U; index < options->allowed_usage_count; ++index) {
+            config.expected_linux_event_types.emplace_back(
+                options->expected_linux_event_types[index]);
+            config.expected_linux_codes.emplace_back(options->expected_linux_codes[index]);
+        }
     }
     config.options.allowed_usages = nullptr;
     config.options.allowed_usage_count = config.allowed_usages.size();

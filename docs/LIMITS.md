@@ -116,12 +116,14 @@ The `linux_hid` fields of `aoahid_device_options` (`descriptor_bytes`,
 `fields_per_report`, `usages`, `global_stack_depth`, `report_size_bits`,
 `report_data_bits`) correspond to the first rows of this table. For the revision
 above they are 4096, 256, 12288, 4, 256 and 65528, the values
-`aoahid_device_options_init` fills in; check them against your target kernel. Each Spec records what it needs,
-using checked arithmetic without expanding Usage ranges, and `aoahid_node_open`
-returns `AOAHID_ERR_OVERFLOW` before registering if a policy is exceeded. For a
-registration of several Nodes the limits apply to the joined descriptor: its
-size is the sum of the descriptors, and each of the other requirements is the
-largest of the Nodes' (the Linux parser keeps them per report).
+`aoahid_device_options_init` fills in; leave all six zero to disable Linux
+parser cap enforcement, or set all six nonzero for your target kernel. Each Spec
+records what it needs, using checked arithmetic without expanding Usage ranges,
+and `aoahid_node_open` returns `AOAHID_ERR_OVERFLOW` before registering if a
+nonzero policy is exceeded. For a registration of several Nodes the limits apply
+to the joined descriptor: its size is the sum of the descriptors, and each of
+the other requirements is the largest of the Nodes' (the Linux parser keeps them
+per report).
 
 ## Library limits {#library-limits}
 

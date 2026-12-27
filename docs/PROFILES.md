@@ -138,9 +138,11 @@ One factory covers every page of one-bit controls. You choose:
 
 - `application_page` / `application_usage`: the Application Collection;
 - `field_page`: the Usage Page of every entry in `allowed_usages`;
-- `allowed_usages[i]`, `usage_semantics[i]`, `expected_linux_event_types[i]`,
-  and `expected_linux_codes[i]` (four parallel arrays of `allowed_usage_count`
-  entries; all required, Usages nonzero and unique).
+- `allowed_usages[i]` and `usage_semantics[i]` (two required parallel arrays of
+  `allowed_usage_count` entries; Usages nonzero and unique);
+- `expected_linux_event_types[i]` and `expected_linux_codes[i]` (optional
+  parallel arrays: either leave both `NULL` or provide both with non-empty
+  strings for every entry).
 
 The expected Linux event strings are stored with the Spec as documentation of
 what you expect the target kernel to produce (for example `EV_KEY` /
@@ -210,8 +212,9 @@ depends on Android's key layout and policy.
 - Axes: `axis_count` (at least 2, including exactly one `AOAHID_AXIS_X` and one
   `AOAHID_AXIS_Y`) entries of `aoahid_gamepad_axis_option`. Each has a role, the
   matching Usage Page and Usage, a value field with its own width, an in-range
-  `neutral_value`, and non-empty `expected_linux_code` /
-  `expected_android_axis` strings (stored with the Spec, not interpreted).
+  `neutral_value`, and optional `expected_linux_code` /
+  `expected_android_axis` strings (`NULL` to omit, or non-empty strings stored
+  with the Spec, not interpreted).
   Each role may appear once.
 
 | Role | Page / Usage |

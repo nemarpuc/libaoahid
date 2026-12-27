@@ -439,13 +439,6 @@ void test_gamepad_options() {
             {with_axis(2U,
                        [](aoahid_gamepad_axis_option* axis) { axis->expected_linux_code = ""; }),
              AOAHID_ERR_UNSET_FIELD, "gamepad.axes"},
-            {with_axis(
-                 2U,
-                 [](aoahid_gamepad_axis_option* axis) { axis->expected_android_axis = nullptr; }),
-             AOAHID_ERR_UNSET_FIELD, "gamepad.axes"},
-            {with_axis(
-                 2U, [](aoahid_gamepad_axis_option* axis) { axis->expected_linux_code = nullptr; }),
-             AOAHID_ERR_UNSET_FIELD, "gamepad.axes"},
             {with_axis(2U,
                        [](aoahid_gamepad_axis_option* axis) { axis->expected_android_axis = ""; }),
              AOAHID_ERR_UNSET_FIELD, "gamepad.axes"},

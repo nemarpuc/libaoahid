@@ -73,13 +73,13 @@ static aoahid_result create_controller_spec(const aoahid_gamepad_options* option
             options->axes[index].neutral_value < options->axes[index].value.logical_minimum ||
             options->axes[index].neutral_value > options->axes[index].value.logical_maximum ||
             options->axes[index].usage_page == 0U || options->axes[index].usage == 0U ||
-            options->axes[index].expected_linux_code == nullptr ||
-            options->axes[index].expected_android_axis == nullptr ||
-            options->axes[index].expected_linux_code[0] == '\0' ||
-            options->axes[index].expected_android_axis[0] == '\0') {
-            set_error(
-                AOAHID_ERR_UNSET_FIELD, "gamepad.axes",
-                "Every axis requires Usage, range, width, Linux code, and Android axis evidence.");
+            (options->axes[index].expected_linux_code != nullptr &&
+             options->axes[index].expected_linux_code[0] == '\0') ||
+            (options->axes[index].expected_android_axis != nullptr &&
+             options->axes[index].expected_android_axis[0] == '\0')) {
+            set_error(AOAHID_ERR_UNSET_FIELD, "gamepad.axes",
+                      "Every axis requires Usage, range, width, and null or nonempty Linux/Android "
+                      "code labels.");
             return AOAHID_ERR_UNSET_FIELD;
         }
         if (!controller_axis_domain_matches_usage(options->axes[index])) {
@@ -93,8 +93,12 @@ static aoahid_result create_controller_spec(const aoahid_gamepad_options* option
         has_y = has_y || options->axes[index].role == AOAHID_AXIS_Y;
         aoa::detail::GamepadAxisConfig axis{};
         axis.axis = options->axes[index];
-        axis.expected_linux_code = options->axes[index].expected_linux_code;
-        axis.expected_android_axis = options->axes[index].expected_android_axis;
+        if (options->axes[index].expected_linux_code != nullptr) {
+            axis.expected_linux_code = options->axes[index].expected_linux_code;
+        }
+        if (options->axes[index].expected_android_axis != nullptr) {
+            axis.expected_android_axis = options->axes[index].expected_android_axis;
+        }
         axis.axis.expected_linux_code = nullptr;
         axis.axis.expected_android_axis = nullptr;
         config.axes.push_back(std::move(axis));
