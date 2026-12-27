@@ -160,7 +160,7 @@ public struct LinuxHidPolicy
     public ulong ReportDataBits;
 }
 
-/// <summary>Every field but interface_number and validate_reports is required.</summary>
+/// <summary>Every field but linux_hid, interface_number and validate_reports is required.</summary>
 [StructLayout(LayoutKind.Sequential)]
 public partial struct DeviceOptions
 {

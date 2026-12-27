@@ -122,3 +122,8 @@ license and source material required for the bundled `libusb 1.0.30` binary:
 | `libusb 1.0.30` (bundled shared runtime, header, link library) | LGPL-2.1-or-later | `THIRD_PARTY_NOTICES.md`, `share/doc/libaoahid/THIRD_PARTY_NOTICES.md`, `share/doc/libaoahid/third-party/libusb-copyright`, `share/doc/libaoahid/third-party/source/libusb-1.0.30.tar.bz2`, and `libusb_build` in `share/doc/libaoahid/build-metadata.json` |
 | `vcpkg` port recipe used during Windows dependency build | MIT | `share/doc/libaoahid/third-party/vcpkg-LICENSE.txt` (Windows archives only) |
 | Release and archive SBOMs | SPDX 2.3 | `libaoahid-X.Y.Z.spdx.json` (release asset) and `share/doc/libaoahid/sbom.spdx.json` (inside each binary archive) |
+
+## Planned for 1.0.0
+
+- Publish language binding and package-manager releases to PyPI, crates.io, NuGet, and vcpkg.
+- Enforce strict `SOVERSION` and ELF symbol version node bumping on any incompatible ABI change.

@@ -285,7 +285,7 @@ typedef struct aoahid_linux_hid_policy {
     uint64_t report_data_bits;   /* largest report, in bits */
 } aoahid_linux_hid_policy;
 
-/* Every field but interface_number and validate_reports is required. */
+/* Every field but linux_hid, interface_number and validate_reports is required. */
 typedef struct aoahid_device_options {
     uint32_t struct_size;
     uint32_t reserved;

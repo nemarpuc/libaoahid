@@ -166,7 +166,7 @@ pub struct aoahid_linux_hid_policy {
     pub report_data_bits: u64,
 }
 
-/// Every field but interface_number and validate_reports is required.
+/// Every field but linux_hid, interface_number and validate_reports is required.
 #[repr(C)]
 pub struct aoahid_device_options {
     pub struct_size: u32,

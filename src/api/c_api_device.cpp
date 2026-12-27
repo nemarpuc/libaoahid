@@ -309,6 +309,9 @@ aoahid_result AOAHID_CALL aoahid_device_batch_end(aoahid_device* device,
         set_error(AOAHID_ERR_BUSY, "device.batch_end", "No batch is open on the Device.");
         return AOAHID_ERR_BUSY;
     }
+    const aoahid_result deferred = preflight_context(device->context);
+    if (deferred != AOAHID_OK)
+        return deferred;
     device->in_batch = false;
     return commit_device(device, *timeouts);
 }
