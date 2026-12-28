@@ -83,7 +83,10 @@ JoinRefusal refusal(const aoahid_result result, const char* field, const char* r
 
 bool ends_with_clean_globals(const std::vector<std::uint8_t>& descriptor) noexcept {
     Globals current;
-    std::vector<Globals> pushed;
+    // Fixed stack avoids heap allocation inside this noexcept function.
+    constexpr std::size_t kMaxPushDepth = 16U;
+    Globals pushed[kMaxPushDepth];
+    std::size_t pushed_depth = 0U;
     std::size_t at = 0U;
     while (at < descriptor.size()) {
         const unsigned prefix = descriptor[at];
@@ -119,14 +122,16 @@ bool ends_with_clean_globals(const std::vector<std::uint8_t>& descriptor) noexce
                 current.unit = value;
                 break;
             case kPush:
-                pushed.push_back(current);
-                break;
-            case kPop:
-                if (pushed.empty()) {
+                if (pushed_depth >= kMaxPushDepth) {
                     return false;
                 }
-                current = pushed.back();
-                pushed.pop_back();
+                pushed[pushed_depth++] = current;
+                break;
+            case kPop:
+                if (pushed_depth == 0U) {
+                    return false;
+                }
+                current = pushed[--pushed_depth];
                 break;
             default:
                 break;
@@ -134,7 +139,7 @@ bool ends_with_clean_globals(const std::vector<std::uint8_t>& descriptor) noexce
         }
         at += 1U + size;
     }
-    return pushed.empty() && current.clean();
+    return pushed_depth == 0U && current.clean();
 }
 
 aoahid_result join_descriptors(const std::vector<const aoahid_spec*>& specs, JoinedDescriptor* out,

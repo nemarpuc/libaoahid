@@ -199,7 +199,7 @@ class LinuxHidPolicy(c.Structure):
 
 
 class DeviceOptions(c.Structure):
-    """Every field but interface_number and validate_reports is required."""
+    """Every field but linux_hid, interface_number and validate_reports is required."""
 
     _fields_ = [
         ("struct_size", c.c_uint32),

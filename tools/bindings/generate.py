@@ -136,10 +136,10 @@ def parse_type(text: str) -> T:
     if q.endswith("*"):
         inner = q[:-1].strip()
         const = False
-        if inner.endswith(" const"):
-            inner = inner[:-6].strip()
+        if inner.endswith(" const") or inner.endswith("*const"):
+            inner = inner[:-5].strip()
             const = True
-        elif inner.startswith("const "):
+        elif inner.startswith("const ") and "*" not in inner:
             const = True
         return T("ptr", inner=parse_type(inner), const=const)
     q = re.sub(r"^(const|volatile)\s+", "", q)

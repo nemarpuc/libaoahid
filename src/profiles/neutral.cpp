@@ -80,14 +80,18 @@ AOAHID_NOINLINE bool neutralize_touch(aoa::detail::TouchState* touch) noexcept {
 }
 
 AOAHID_NOINLINE bool neutralize_pen(aoa::detail::PenState* pen) noexcept {
-    const bool had_non_neutral_state = pen->desired.in_range != 0U || pen->desired.tip != 0U ||
-                                       pen->desired.barrel_buttons != 0U ||
-                                       pen->emitted.in_range != 0U || pen->emitted.tip != 0U ||
-                                       pen->emitted.barrel_buttons != 0U;
+    const bool had_non_neutral_state =
+        pen->desired.in_range != 0U || pen->desired.tip != 0U || pen->desired.eraser != 0U ||
+        pen->desired.barrel_buttons != 0U || pen->emitted.in_range != 0U ||
+        pen->emitted.tip != 0U || pen->emitted.eraser != 0U || pen->emitted.barrel_buttons != 0U;
     pen->desired.in_range = 0U;
     pen->desired.tip = 0U;
+    pen->desired.eraser = 0U;
     pen->desired.barrel_buttons = 0U;
     pen->desired.pressure = 0;
+    pen->desired.tilt_x = 0;
+    pen->desired.tilt_y = 0;
+    pen->desired.twist = 0;
     pen->tool_switch_departure = false;
     return had_non_neutral_state;
 }

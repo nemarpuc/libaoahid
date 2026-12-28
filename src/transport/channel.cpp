@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <new>
 #include <vector>
@@ -155,6 +156,14 @@ struct Channel::Impl {
     Runtime* pump{};
     std::vector<Slot> in_slots;
     std::vector<Slot> out_slots;
+    std::unique_ptr<std::atomic<bool>[]> in_submitted;
+    std::unique_ptr<std::atomic<bool>[]> out_submitted;
+    std::mutex in_submit_mutex;
+    std::mutex out_submit_mutex;
+
+    std::atomic<bool>& submitted_flag(const Slot& slot) noexcept {
+        return slot.in ? in_submitted[slot.index] : out_submitted[slot.index];
+    }
     IndexRing ready_in;
     IndexRing free_out;
     Waiter in_waiter;
@@ -179,6 +188,7 @@ struct Channel::Impl {
     static void LIBUSB_CALL callback(libusb_transfer* transfer) noexcept {
         auto* slot = static_cast<Slot*>(transfer->user_data);
         Impl* owner = slot->owner;
+        owner->submitted_flag(*slot).store(false, std::memory_order_release);
         if (slot->in) {
             static_cast<void>(owner->ready_in.push(slot->index));
             owner->in_waiter.notify();
@@ -205,17 +215,19 @@ struct Channel::Impl {
     }
 
     aoahid_result submit(Slot& slot, const int length, const unsigned char endpoint) noexcept {
+        std::lock_guard<std::mutex> lock(slot.in ? in_submit_mutex : out_submit_mutex);
+        if (lost.load(std::memory_order_acquire)) {
+            return AOAHID_ERR_NO_DEVICE;
+        }
         libusb_fill_bulk_transfer(slot.transfer, handle, endpoint, slot.buffer.data(), length,
                                   callback, &slot, 0U);
+        submitted_flag(slot).store(true, std::memory_order_release);
         in_flight.fetch_add(1U, std::memory_order_acq_rel);
         const int status = libusb_submit_transfer(slot.transfer);
         if (status != LIBUSB_SUCCESS) {
+            submitted_flag(slot).store(false, std::memory_order_release);
             in_flight.fetch_sub(1U, std::memory_order_acq_rel);
             return map_libusb_error(status, false);
-        }
-        // lose() may have run between the caller's lost check and this submit.
-        if (lost.load(std::memory_order_acquire)) {
-            static_cast<void>(libusb_cancel_transfer(slot.transfer));
         }
         return AOAHID_OK;
     }
@@ -378,6 +390,14 @@ aoahid_result Channel::open(Port* port, const ChannelConfig& config, Channel** o
         const std::uint32_t in_count = config.request_reads ? 1U : config.in_transfers;
         impl->in_slots.resize(in_count);
         impl->out_slots.resize(config.out_transfers);
+        impl->in_submitted = std::make_unique<std::atomic<bool>[]>(in_count);
+        impl->out_submitted = std::make_unique<std::atomic<bool>[]>(config.out_transfers);
+        for (std::uint32_t i = 0U; i < in_count; ++i) {
+            impl->in_submitted[i].store(false, std::memory_order_relaxed);
+        }
+        for (std::uint32_t i = 0U; i < config.out_transfers; ++i) {
+            impl->out_submitted[i].store(false, std::memory_order_relaxed);
+        }
         impl->ready_in.init(in_count);
         impl->free_out.init(config.out_transfers);
         std::uint32_t index = 0U;
@@ -446,14 +466,18 @@ void Channel::lose() noexcept {
         return;
     }
     impl_->mark_lost();
-    for (auto* slots : {&impl_->in_slots, &impl_->out_slots}) {
-        for (Impl::Slot& slot : *slots) {
-            if (slot.transfer != nullptr) {
-                // NOT_FOUND for an idle transfer is expected and harmless.
+    auto cancel_slots = [this](std::mutex& mu, std::vector<Impl::Slot>& slots) noexcept {
+        std::lock_guard<std::mutex> lock(mu);
+        for (Impl::Slot& slot : slots) {
+            if (slot.transfer != nullptr && slot.transfer->dev_handle != nullptr &&
+                impl_->submitted_flag(slot).load(std::memory_order_acquire)) {
+                // NOT_FOUND for a transfer that just completed is expected and harmless.
                 static_cast<void>(libusb_cancel_transfer(slot.transfer));
             }
         }
-    }
+    };
+    cancel_slots(impl_->in_submit_mutex, impl_->in_slots);
+    cancel_slots(impl_->out_submit_mutex, impl_->out_slots);
 }
 
 bool Channel::drained() const noexcept {

@@ -342,16 +342,13 @@ void test_report_completion_statuses() {
             aoahid_raw_submit(session.node, report.data(), report.size(), sim::kSendTimeoutMs);
         AOAHID_CHECK(first == AOAHID_OK);
         AOAHID_CHECK(aoahid_context_poll(session.context, 1U) == AOAHID_OK);
+        const std::uint16_t expected_node_id = aoahid_node_id(session.node);
         const aoahid_result next =
             aoahid_raw_submit(session.node, report.data(), report.size(), sim::kSendTimeoutMs);
         AOAHID_CHECK(next == entry.result);
-#ifndef _MSC_VER
-        // With MSVC the result is right but the error detail carries no request and no Node ID;
-        // not traced yet (tests/README.md, "Known platform differences").
         const aoahid_error_detail* detail = aoahid_last_error();
         AOAHID_CHECK(detail->aoa_request == 57);
-        AOAHID_CHECK(detail->node_id == aoahid_node_id(session.node));
-#endif
+        AOAHID_CHECK(detail->node_id == expected_node_id);
         AOAHID_CHECK(aoahid_context_poll(session.context, 1U) == AOAHID_OK);
     }
     AOAHID_CHECK(session.close() == AOAHID_OK);
