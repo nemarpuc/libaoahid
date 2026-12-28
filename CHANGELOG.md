@@ -5,6 +5,21 @@ All notable changes to libaoahid are recorded here. This project follows
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-28
+
+**Not hardware-verified as a full `tests/hw/README.md` matrix; hardware-exercised on a physical Android tablet (`SAMSUNG_Android` SM-X730, `04e8:6860`) with real `libusb 1.0.30` on Linux (`aoahid_verify_keyboard` and `aoahid_verify_mouse` passed).** The ABI and wire protocol remain compatible with 0.2.6.
+
+### Fixed
+
+- Transport `Channel::lose`: cancel only submitted transfers with a non-null `dev_handle` (preventing an immediate SIGSEGV on real `libusb 1.0.30` when closing or losing a channel with unused slots), serialize submit/cancel per direction to eliminate `read()`/`write()` races, and assert `dev_handle != nullptr` in `fake_libusb`.
+- Transport `Device::Impl`: release the device state lock across `libusb_submit_transfer` and use `std::mutex` instead of a busy-spin `atomic_flag` in `INTERNAL_THREAD` mode (`CALLER_POLL` remains lock-free).
+- Registration and profiles: wait for any in-flight report to finish before `make_neutral` in `apply_registration`, replace dynamic `std::vector` with a fixed stack array inside `noexcept` `ends_with_clean_globals`, call `preflight_context` in `aoahid_device_batch_end`, and reset `eraser`, `tilt_x`, `tilt_y`, and `twist` in `neutralize_pen`.
+- Bindings and tests: remove `Copy`/`Clone` from Rust `*NodeRef` types to prevent safe use-after-free via `Deref`, reject non-null raw log callback pointers in safe `Context::create`, fix `aoahid_spec_descriptor` FFI pointer type (`*mut *const u8`), and fix the evaluation-order bug in `tests/sim/test_transport_failures.cpp` so MSVC runs the full check.
+
+### Changed
+
+- Updated the `aoahid_device_options` header comment for optional `linux_hid` and recorded the 1.0.0 publishing and `SOVERSION` checklist in `docs/RELEASES.md`.
+
 ## [0.2.6] - 2026-12-27
 
 **Not hardware-verified.** The changes were tested against the fake libusb backend and unit tests only, with no Android device. The ABI and the wire protocol are those of 0.2.5.
